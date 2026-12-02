@@ -177,7 +177,8 @@ window.Scoring = (function () {
       weakAccount = aList.filter(function (r) { return r.score < A.index; })
         .sort(function (x, y) { return x.score - y.score || y.w - x.w; })
         .slice(0, 2).map(function (r) { return r.key; });
-      strongAccount = aList.slice().sort(function (x, y) { return y.score - x.score || y.w - x.w; })
+      strongAccount = aList.filter(function (r) { return r.score >= A.index && weakAccount.indexOf(r.key) < 0; })
+        .sort(function (x, y) { return y.score - x.score || y.w - x.w; })
         .slice(0, 2).map(function (r) { return r.key; });
     }
 

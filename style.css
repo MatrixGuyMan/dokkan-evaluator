@@ -159,7 +159,7 @@ details.help2 summary { color: var(--mid); font-weight: 500; }
 .refused h2 { color: var(--mid); }
 .missed { padding-left: 18px; }
 .missed li { margin-bottom: 10px; }
-.actions .btn:first-child { margin-top: 0; }
+.actions h3 + .btn { margin-top: 0; }
 
 /* level legend on the start screen */
 .levels { list-style: none; padding: 0; margin: 0; }
@@ -194,3 +194,21 @@ details.help2 summary { color: var(--mid); font-weight: 500; }
 #startSentinel { height: 1px; }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .start-go { animation: none !important; } }
+
+/* answer breakdown on the results page */
+.bdpart { margin-top: 10px; }
+.bdpart > summary { font-size: 1.05rem; }
+.bdlist { list-style: none; padding: 0; margin: 0; }
+.bd { border-left: 4px solid var(--line); background: var(--bg); border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
+.bd p { margin: 0 0 6px; font-size: 0.95rem; background: none; padding: 0; }
+.bd .bdq { font-weight: 600; }
+.bd .qn { color: var(--muted); font-weight: 700; margin-right: 4px; }
+.bd .bde { color: var(--muted); font-size: 0.9rem; }
+.bd .fix { color: var(--text); }
+.bd .why { color: var(--muted); font-size: 0.9rem; }
+.bd.good { border-left-color: var(--good); }
+.bd.bad { border-left-color: var(--low); }
+.bd.half { border-left-color: var(--mid); }
+.bd.up { border-left-color: var(--good); }
+.bd.down { border-left-color: var(--low); }
+.bd.skip { border-left-style: dashed; }

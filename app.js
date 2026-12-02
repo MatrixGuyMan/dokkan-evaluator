@@ -212,11 +212,7 @@
     /* "Where to go next" advice was removed in v0.2 at the owner's request.
        The text still lives in advice.js (accountNext, skillNext, areas) if it's ever wanted back. */
 
-    if (R.missed.length) {
-      parts.push('<section class="card"><h3>Questions you got wrong</h3><ul class="missed">' +
-        R.missed.map(function (q) { return "<li><b>" + esc(q.text) + "</b><br>" + esc(q.explain) + "</li>"; }).join("") +
-        "</ul></section>");
-    }
+    parts.push(breakdown(R));
 
     if (R.flags.length) {
       parts.push('<section class="card"><h3>Double-check</h3><ul>' +
@@ -224,8 +220,9 @@
     }
 
     parts.push('<section class="card actions">' +
-      '<button class="btn primary" data-act="copy">Copy my result</button>' +
-      '<button class="btn" data-act="ai">Get custom advice (copy AI prompt)</button>' +
+      '<h3>Share with friends</h3>' +
+      '<button class="btn primary" data-act="copy">Copy my results</button>' +
+      '<button class="btn" data-act="copyfull">Copy full results + all my answers</button>' +
       '<p class="small" id="copymsg" role="status"></p>' +
       '<button class="btn" data-act="edit">Edit my answers</button>' +
       '<button class="btn ghost" data-act="restart">Start over</button>' +
@@ -234,41 +231,152 @@
     show(parts.join(""));
   }
 
-  /* ---------------- copy text ---------------- */
+  /* ---------------- answer breakdown ----------------
+     Shows every question, what the player picked, and how it fed the math.
+     Mirrors the rules in scoring.js. */
+  function voteName(v) {
+    if (v === Math.floor(v)) return levelName(v);
+    return "between " + ADV.levels[Math.floor(v) - 1].name + " and " + ADV.levels[Math.ceil(v) - 1].name;
+  }
+  function pts(n) { return (Math.round(n * 100) / 100).toString(); }
+  function ptsOf(n) { return pts(n) + (n === 1 ? " point" : " points"); }
+
+  function breakdown(R) {
+    var A = R.account;
+    var accRows = [], skRows = [], right = 0, wrongN = 0, skTotal = 0;
+
+    Q.forEach(function (q, i) {
+      var a = S.answers[q.id];
+      var st = a ? a.state : "skipped";
+      var picked = st === "answered" ? q.options[a.opt].label
+        : st === "cantfind" ? "I looked but can't find it"
+        : st === "dontknow" ? (q.part === "skill" ? "I don't know" : "I don't know what this means")
+        : "Skipped";
+      var effect = [], cls = "neutral", extra = "";
+
+      if (q.part === "account") {
+        if (st === "answered") {
+          var v = q.options[a.opt].vote;
+          effect.push("Counts as " + voteName(v) + " · weight ×" + q.weight);
+          if (!A.refused) {
+            var d = (v - 1) - A.index;
+            if (d > 0.5) { effect.push("Pulled your account level up"); cls = "up"; }
+            else if (d < -0.5) { effect.push("Pulled your account level down"); cls = "down"; }
+            else effect.push("In line with your account level");
+          }
+          if (q.id === "A1") effect.push("Also used as a tie-breaker if your skill score sits right on a level line");
+          if (q.id === "A17") effect.push(v >= 5 ? "Also added +3% to your skill score" : v <= 2 ? "Also took 3% off your skill score" : "No change to your skill score");
+        } else {
+          effect.push("Not counted — treated as unknown, so your confidence drops a little");
+          cls = "skip";
+        }
+        accRows.push(row(i, q, picked, effect, cls, extra));
+      } else {
+        var w = q.weight;
+        var correct = q.options.filter(function (o) { return o.score === 1; })[0];
+        skTotal++;
+        if (st === "answered") {
+          var sc = q.options[a.opt].score;
+          if (sc === 1) { right++; cls = "good"; effect.push("Correct · +" + pts(w) + " of " + ptsOf(w)); }
+          else if (sc > 0) { cls = "half"; wrongN++; effect.push("Half credit · +" + pts(sc * w) + " of " + ptsOf(w)); }
+          else { cls = "bad"; wrongN++; effect.push("Wrong · 0 of " + ptsOf(w)); }
+        } else if (st === "dontknow" || st === "cantfind") {
+          cls = "bad"; wrongN++;
+          effect.push(q.tier === "basic"
+            ? "Counted as a miss · 0 of " + ptsOf(w) + ", plus a small 0.25 penalty"
+            : "Counted at quarter weight (advanced question), so it barely affects your score");
+        } else {
+          cls = "skip";
+          effect.push("Not counted");
+        }
+        if (cls !== "good") {
+          extra = '<p class="fix"><b>Right answer:</b> ' + esc(correct.label) + "</p><p class=\"why\">" + esc(q.explain) + "</p>";
+        }
+        skRows.push(row(i, q, picked, effect, cls, extra));
+      }
+    });
+
+    function row(i, q, picked, effect, cls, extra) {
+      return '<li class="bd ' + cls + '">' +
+        '<p class="bdq"><span class="qn">Q' + (i + 1) + "</span> " + esc(q.text) + "</p>" +
+        '<p class="bda"><b>You said:</b> ' + esc(picked) + "</p>" +
+        '<p class="bde">' + effect.map(esc).join("<br>") + "</p>" + extra +
+      "</li>";
+    }
+
+    var accHead = A.refused
+      ? "Not enough answers to rate your account."
+      : "Your answers averaged out to " + levelName(A.level) + ". Bigger weights count more.";
+    var skHead = "You got " + right + " of " + skTotal + " right" +
+      (R.skill.refused ? "." : ", for a score of " + R.skill.percent + "%.");
+
+    return '<section class="card"><h3>Your answers</h3>' +
+      '<p class="small">Every question, what you picked, and how it changed your result.</p>' +
+      '<details class="bdpart" open><summary>Part 1 · Your Account</summary><p class="small">' + esc(accHead) + '</p><ul class="bdlist">' + accRows.join("") + "</ul></details>" +
+      '<details class="bdpart" open><summary>Part 2 · Your Know-How</summary><p class="small">' + esc(skHead) + '</p><ul class="bdlist">' + skRows.join("") + "</ul></details>" +
+    "</section>";
+  }
+
+  /* ---------------- copy text (for sharing with friends) ---------------- */
+  function localDate() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function skillTally() {
+    var right = 0, total = 0;
+    Q.forEach(function (q) {
+      if (q.part !== "skill") return;
+      total++;
+      var a = S.answers[q.id];
+      if (a && a.state === "answered" && q.options[a.opt].score === 1) right++;
+    });
+    return right + "/" + total;
+  }
+
+  /* Short version: the results at a glance. */
   function resultText(R) {
     function line(label, r) {
       if (r.refused) return label + ": not enough answers";
-      return label + ": " + levelName(r.level) + " (" + r.label + " confidence" + (r.range ? ", could be " + levelName(r.range) : "") + ")";
+      return label + ": " + r.level + "/" + ADV.levels.length + " " + levelName(r.level) +
+        " (" + r.label + " confidence" + (r.range ? ", could be " + levelName(r.range) : "") + ")";
     }
     var areaName = function (k) { return ADV.accountAreas[k].name; };
     var out = [
-      "Dokkan Account/Skill Evaluator (Global)",
-      line("Account", R.account),
-      line("Skill", R.skill)
+      "My Dokkan Account/Skill Evaluator results (Global)",
+      "",
+      line("Account Level", R.account),
+      line("Skill Level", R.skill),
+      "Know-how questions right: " + skillTally() + (R.skill.refused ? "" : " (" + R.skill.percent + "%)")
     ];
-    if (R.strongAccount.length) out.push("Strongest areas: " + R.strongAccount.map(areaName).join(", "));
-    var work = R.weakAccount.map(areaName).concat(R.weakSkill.map(function (k) { return ADV.skillAreas[k].name; }));
-    if (work.length) out.push("Work on: " + work.join(", "));
-    out.push("Answered: " + R.responses + "/" + Q.length + " · " + new Date().toISOString().slice(0, 10) + " · v" + VERSION);
-    out.push(SITE_URL);
+    if (R.strongAccount.length) out.push("Strongest account areas: " + R.strongAccount.map(areaName).join(", "));
+    if (R.weakAccount.length) out.push("Weakest account areas: " + R.weakAccount.map(areaName).join(", "));
+    if (R.weakSkill.length) out.push("Know-how to brush up on: " + R.weakSkill.map(function (k) { return ADV.skillAreas[k].name; }).join(", "));
+    out.push("");
+    out.push("Answered " + R.responses + "/" + Q.length + " · " + localDate() + " · v" + VERSION);
+    out.push("Take it yourself: " + SITE_URL);
     return out.join("\n");
   }
 
-  function aiPrompt(R) {
-    var raw = Q.map(function (q) {
+  /* Full version: the results plus every question and answer. */
+  function fullText(R) {
+    var lines = [resultText(R), "", "--- Part 1 · Account ---"];
+    Q.forEach(function (q, i) {
+      if (q.part === "skill" && Q[i - 1] && Q[i - 1].part !== "skill") lines.push("", "--- Part 2 · Know-How ---");
       var a = S.answers[q.id];
-      if (!a) return q.id + " (" + q.text + "): skipped";
-      if (a.state !== "answered") return q.id + " (" + q.text + "): " + (a.state === "cantfind" ? "couldn't find" : "didn't know");
-      return q.id + " (" + q.text + "): " + q.options[a.opt].label;
-    }).join("\n");
-    return "I used a fan-made self-check for Dragon Ball Z Dokkan Battle (GLOBAL version). Here are my results and answers:\n\n" +
-      resultText(R) + "\n\nMy answers:\n" + raw + "\n\n" +
-      "Please act as an experienced Dokkan Battle coach. Using durable game systems (types, ki orbs, Links, Categories, Leader Skills, Hidden Potential, Dokkan Awakening, Extreme Z-Awakening, Super Attack levels, Support Items/Memories), and checking current Global info if you can browse:\n" +
-      "1. Explain in plain language what my two levels mean for me.\n" +
-      "2. Give me the 3 highest-impact next steps for my account and 3 for my skill, in order.\n" +
-      "3. Tell me which hard content (Ultimate Red Zone, Supreme Magnificent Battle, Extreme Z-Battles) I should try next and how to prepare.\n" +
-      "4. Ask me up to 3 follow-up questions about my box if you need them.\n" +
-      "Don't assume I own any specific unit unless I tell you. Keep it friendly and concise.";
+      var ans = !a ? "Skipped"
+        : a.state === "cantfind" ? "Couldn't find it"
+        : a.state === "dontknow" ? "Didn't know"
+        : q.options[a.opt].label;
+      var mark = "";
+      if (q.part === "skill" && a && a.state === "answered") {
+        var sc = q.options[a.opt].score;
+        mark = sc === 1 ? " ✓" : sc > 0 ? " (half credit)" : " ✗";
+      }
+      lines.push("Q" + (i + 1) + ". " + q.text);
+      lines.push("   → " + ans + mark);
+    });
+    return lines.join("\n");
   }
 
   function copy(text, msg) {
@@ -325,8 +433,8 @@
         return S.pos > 0 ? go("question", S.pos - 1) : go("start");
       case "results": return go("results");
       case "edit": return go("review");
-      case "copy": return copy(resultText(lastResult), "Result copied — paste it anywhere.");
-      case "ai": return copy(aiPrompt(lastResult), "Prompt copied — paste it into any AI chat.");
+      case "copy": return copy(resultText(lastResult), "Results copied — paste them in Discord, a text, anywhere.");
+      case "copyfull": return copy(fullText(lastResult), "Full results copied — paste them anywhere.");
     }
   });
 
