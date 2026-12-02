@@ -212,3 +212,7 @@ details.help2 summary { color: var(--mid); font-weight: 500; }
 .bd.up { border-left-color: var(--good); }
 .bd.down { border-left-color: var(--low); }
 .bd.skip { border-left-style: dashed; }
+
+/* result image preview */
+.imgholder img { display: block; width: 100%; max-width: 420px; margin: 12px auto 6px; border-radius: 12px; border: 1px solid var(--line); }
+.imgholder .small { text-align: center; }

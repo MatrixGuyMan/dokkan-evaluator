@@ -13,7 +13,7 @@
                        0.5 = half credit, 0 = wrong.
    ===================================================================== */
 
-window.EVAL_VERSION = "1.2.0";
+window.EVAL_VERSION = "1.3.0";
 
 window.QUESTIONS = [
 

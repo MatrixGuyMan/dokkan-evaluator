@@ -7,7 +7,10 @@
 (function () {
   var Q = window.QUESTIONS, ADV = window.ADVICE, VERSION = window.EVAL_VERSION;
   var KEY = "dokkanEvaluator";
-  var SITE_URL = location.href.split("#")[0].split("?")[0];
+  /* The public address comes from index.html (og:url), so shared text and
+     images always point at the real site. */
+  var ogUrl = document.querySelector('meta[property="og:url"]');
+  var SITE_URL = (ogUrl && ogUrl.content && ogUrl.content.indexOf("USERNAME") < 0) ? ogUrl.content : location.href.split("#")[0].split("?")[0];
   var app = document.getElementById("app");
   var accountCount = Q.filter(function (q) { return q.part === "account"; }).length;
   var oldVersionNotice = false;
@@ -221,7 +224,10 @@
 
     parts.push('<section class="card actions">' +
       '<h3>Share with friends</h3>' +
-      '<button class="btn primary" data-act="copy">Copy my results</button>' +
+      '<button class="btn primary" data-act="image">Share as image</button>' +
+      '<p class="small" id="imgmsg" role="status"></p>' +
+      '<div id="imgholder" class="imgholder"></div>' +
+      '<button class="btn" data-act="copy">Copy my results (text)</button>' +
       '<button class="btn" data-act="copyfull">Copy full results + all my answers</button>' +
       '<p class="small" id="copymsg" role="status"></p>' +
       '<button class="btn" data-act="edit">Edit my answers</button>' +
@@ -358,6 +364,137 @@
     return out.join("\n");
   }
 
+  /* ---------------- result image ----------------
+     Draws a 1080×1350 share card on a canvas, entirely in the browser. */
+  var CARD = { w: 1080, h: 1350, bg: "#15171e", card: "#1f222c", line: "#2f3340", text: "#eef0f5", muted: "#a3a9b8", accent: "#ff8a1f", good: "#3ecf8e", mid: "#f2c14e", low: "#ff6b6b" };
+  var FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+
+  function wrapText(ctx, text, x, y, maxW, lineH, maxLines) {
+    var words = text.split(" "), line = "", lines = [];
+    words.forEach(function (w) {
+      var test = line ? line + " " + w : w;
+      if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = w; } else line = test;
+    });
+    if (line) lines.push(line);
+    lines = lines.slice(0, maxLines || 99);
+    lines.forEach(function (l, i) { ctx.fillText(l, x, y + i * lineH); });
+    return y + lines.length * lineH;
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  function drawLevelBlock(ctx, y, title, r) {
+    var x = 70, w = CARD.w - 140, h = 300, n = ADV.levels.length;
+    ctx.fillStyle = CARD.card; roundRect(ctx, x, y, w, h, 28); ctx.fill();
+    ctx.strokeStyle = CARD.line; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = CARD.muted; ctx.font = "600 30px " + FONT;
+    ctx.fillText(title.toUpperCase(), x + 40, y + 62);
+    if (r.refused) {
+      ctx.fillStyle = CARD.mid; ctx.font = "700 52px " + FONT;
+      ctx.fillText("Not enough answers", x + 40, y + 150);
+      return;
+    }
+    /* number badge */
+    ctx.fillStyle = CARD.accent; ctx.beginPath(); ctx.arc(x + 95, y + 145, 55, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#1a1206"; ctx.font = "800 60px " + FONT; ctx.textAlign = "center";
+    ctx.fillText(String(r.level), x + 95, y + 167); ctx.textAlign = "left";
+    /* name + confidence */
+    var L = ADV.levels[r.level - 1];
+    ctx.fillStyle = CARD.text; ctx.font = "800 64px " + FONT;
+    ctx.fillText(L.name, x + 180, y + 150);
+    var confColor = r.label === "High" ? CARD.good : r.label === "Medium" ? CARD.mid : CARD.low;
+    ctx.fillStyle = confColor; ctx.font = "600 30px " + FONT;
+    var sub = r.label + " confidence" + (r.range ? " · could be " + ADV.levels[r.range - 1].name : "");
+    if (L.subtitle) sub = L.subtitle + " · " + sub;
+    ctx.fillText(sub, x + 180, y + 195);
+    /* 9-step scale */
+    var sx = x + 40, sw = w - 80, gap = 8, seg = (sw - gap * (n - 1)) / n, sy = y + 240;
+    for (var i = 0; i < n; i++) {
+      ctx.fillStyle = i < r.level ? CARD.accent : CARD.line;
+      roundRect(ctx, sx + i * (seg + gap), sy, seg, 18, 9); ctx.fill();
+    }
+  }
+
+  function drawCard(R) {
+    var c = document.createElement("canvas");
+    c.width = CARD.w; c.height = CARD.h;
+    var ctx = c.getContext("2d");
+    ctx.fillStyle = CARD.bg; ctx.fillRect(0, 0, CARD.w, CARD.h);
+
+    /* header: five type-colour dots + title */
+    ["#3b8eea", "#3ecf8e", "#a970ff", "#ff5b5b", "#ff9f1c"].forEach(function (col, i) {
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(95 + i * 52, 95, 18, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.fillStyle = CARD.muted; ctx.font = "600 28px " + FONT;
+    ctx.fillText("DOKKAN BATTLE · GLOBAL", 70, 175);
+    ctx.fillStyle = CARD.text; ctx.font = "800 64px " + FONT;
+    ctx.fillText("Account/Skill", 70, 248);
+    ctx.fillStyle = CARD.accent;
+    ctx.fillText("Evaluator", 70 + ctx.measureText("Account/Skill ").width, 248);
+
+    drawLevelBlock(ctx, 300, "Account Level", R.account);
+    drawLevelBlock(ctx, 630, "Skill Level", R.skill);
+
+    /* details */
+    var y = 1010, x = 70, maxW = CARD.w - 140;
+    ctx.font = "700 34px " + FONT; ctx.fillStyle = CARD.text;
+    ctx.fillText("Know-how: " + skillTally() + " right" + (R.skill.refused ? "" : " (" + R.skill.percent + "%)"), x, y);
+    y += 56;
+    var areaName = function (k) { return ADV.accountAreas[k].name; };
+    var rows = [];
+    if (R.strongAccount.length) rows.push(["Strongest", R.strongAccount.map(areaName).join(", "), CARD.good]);
+    if (R.weakAccount.length) rows.push(["Work on", R.weakAccount.map(areaName).join(", "), CARD.low]);
+    if (R.weakSkill.length) rows.push(["Brush up", R.weakSkill.map(function (k) { return ADV.skillAreas[k].name; }).join(", "), CARD.mid]);
+    rows.forEach(function (rw) {
+      ctx.font = "700 30px " + FONT; ctx.fillStyle = rw[2];
+      ctx.fillText(rw[0], x, y);
+      ctx.font = "500 30px " + FONT; ctx.fillStyle = CARD.text;
+      y = wrapText(ctx, rw[1], x + 190, y, maxW - 190, 40, 2) + 14;
+    });
+
+    /* footer */
+    ctx.fillStyle = CARD.accent; ctx.fillRect(0, CARD.h - 110, CARD.w, 110);
+    ctx.fillStyle = "#1a1206"; ctx.font = "700 32px " + FONT;
+    ctx.fillText("Take it yourself:", 70, CARD.h - 62);
+    ctx.font = "600 28px " + FONT;
+    ctx.fillText(SITE_URL.replace(/^https?:\/\//, ""), 70, CARD.h - 24);
+    ctx.textAlign = "right"; ctx.font = "600 26px " + FONT;
+    ctx.fillText(localDate(), CARD.w - 70, CARD.h - 62);
+    ctx.textAlign = "left";
+    return c;
+  }
+
+  function makeImage() {
+    var msg = document.getElementById("imgmsg");
+    var holder = document.getElementById("imgholder");
+    var canvas = drawCard(lastResult);
+    var url = canvas.toDataURL("image/png");
+    holder.innerHTML = '<img src="' + url + '" alt="Your Dokkan evaluator result card">' +
+      '<p class="small">Long-press (phone) or right-click (PC) the image to save or copy it.</p>';
+    canvas.toBlob(function (blob) {
+      if (!blob) return;
+      var file = new File([blob], "dokkan-results.png", { type: "image/png" });
+      /* Phones: open the share menu (Discord, WhatsApp, Messages, Photos...) */
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: "My Dokkan results" })
+          .then(function () { if (msg) msg.textContent = "Shared!"; })
+          .catch(function () { if (msg) msg.textContent = "Image ready below."; });
+        return;
+      }
+      /* PC: download the PNG */
+      try {
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = "dokkan-results.png";
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        if (msg) msg.textContent = "Image downloaded — drag it into Discord or any chat.";
+      } catch (e) { if (msg) msg.textContent = "Image ready below."; }
+    }, "image/png");
+  }
+
   /* Full version: the results plus every question and answer. */
   function fullText(R) {
     var lines = [resultText(R), "", "--- Part 1 · Account ---"];
@@ -434,6 +571,7 @@
       case "results": return go("results");
       case "edit": return go("review");
       case "copy": return copy(resultText(lastResult), "Results copied — paste them in Discord, a text, anywhere.");
+      case "image": return makeImage();
       case "copyfull": return copy(fullText(lastResult), "Full results copied — paste them anywhere.");
     }
   });
