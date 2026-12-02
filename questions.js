@@ -13,7 +13,7 @@
                        0.5 = half credit, 0 = wrong.
    ===================================================================== */
 
-window.EVAL_VERSION = "1.0.0";
+window.EVAL_VERSION = "1.0.1";
 
 window.QUESTIONS = [
 
@@ -423,7 +423,7 @@ window.QUESTIONS = [
       { label: "A, B, C", score: 0 },
       { label: "Order doesn't matter", score: 0 }
     ],
-    explain: "Links only work between units next to each other, and the unit in your 3rd slot is the one that floats. B, A, C keeps A and C linked and puts C last. A, C, B gets half credit: the Links work, but B floats instead of C.",
+    explain: "Links only work between units that are touching: slot 1 links with 2, and 2 links with 3. Slot 1 and 3 never link. The unit in slot 3 is the one that floats. B, A, C keeps A and C touching and puts C in slot 3. A, B, C floats C, but B sits between A and C, so no Links activate. A, C, B gets half credit: the Links work, but B floats instead of C.",
     glance: "You can drag the 3 units to change their attack order each turn. The unit in the 3rd slot is the one that floats.",
     fallback: "The left unit links with the middle, the middle links with both, and the right unit links with the middle."
   }
