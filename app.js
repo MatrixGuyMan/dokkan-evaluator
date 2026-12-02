@@ -16,12 +16,20 @@
   var oldVersionNotice = false;
 
   /* ---------------- saved state ---------------- */
-  function fresh() { return { v: VERSION, answers: {}, order: {}, pos: 0, screen: "start" }; }
+  /* Saved answers are only cleared when the questions or answer choices
+     actually change — not for wording, look or sharing updates. */
+  var QSIG = Q.map(function (q) {
+    return q.id + ":" + q.options.map(function (o) { return o.label + "=" + (o.vote !== undefined ? o.vote : o.score); }).join(",");
+  }).join("|");
+  function fresh() { return { v: VERSION, sig: QSIG, answers: {}, order: {}, pos: 0, screen: "start" }; }
   function load() {
     try {
       var s = JSON.parse(localStorage.getItem(KEY));
-      if (s && s.v === VERSION) return s;
-      if (s) oldVersionNotice = true;
+      if (!s) return null;
+      /* Saves from before this check existed (v1.x) used the same questions. */
+      var legacyOk = !s.sig && typeof s.v === "string" && s.v.indexOf("1.") === 0;
+      if (s.sig === QSIG || legacyOk) { s.v = VERSION; s.sig = QSIG; return s; }
+      oldVersionNotice = true;
     } catch (e) {}
     return null;
   }
