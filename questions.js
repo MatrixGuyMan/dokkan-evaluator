@@ -9,11 +9,12 @@
 
    Account questions:  each option has a "vote" from 1 to 9
                        (1 = Fresh Start ... 9 = Complete).
+   "short" is the label used when results are copied to share.
    Skill questions:    each option has a "score": 1 = right,
                        0.5 = half credit, 0 = wrong.
    ===================================================================== */
 
-window.EVAL_VERSION = "1.3.0";
+window.EVAL_VERSION = "1.4.0";
 
 window.QUESTIONS = [
 
@@ -21,6 +22,7 @@ window.QUESTIONS = [
 
   {
     id: "A1", part: "account", feeds: "A+S", area: "experience", weight: 0.5,
+    short: "Play time",
     text: "Roughly how long have you been playing Dokkan Battle?",
     meaning: "If you took breaks, only count the time you actually played.",
     options: [
@@ -41,6 +43,7 @@ window.QUESTIONS = [
 
   {
     id: "A2", part: "account", feeds: "A", area: "experience", weight: 0.75,
+    short: "Player Rank",
     text: "What is your Player Rank?",
     meaning: "Your account's level number, shown next to your name.",
     options: [
@@ -60,6 +63,7 @@ window.QUESTIONS = [
 
   {
     id: "A3", part: "account", feeds: "A", area: "roster", weight: 1.5,
+    short: "LRs owned",
     text: "How many different LR units do you own?",
     meaning: "LR (Legendary Rare) is the highest rarity. Count each different LR once, including units that can still Dokkan Awaken into an LR.",
     options: [
@@ -79,6 +83,7 @@ window.QUESTIONS = [
 
   {
     id: "A4", part: "account", feeds: "A", area: "potential", weight: 1.5,
+    short: "Rainbow LRs",
     text: "How many of your LR units are at 100% Hidden Potential (rainbow star)?",
     meaning: "These are often called 'rainbowed' LRs — fully built with dupes.",
     options: [
@@ -98,6 +103,7 @@ window.QUESTIONS = [
 
   {
     id: "A5", part: "account", feeds: "A", area: "potential", weight: 1.0,
+    short: "Rainbow units (all)",
     text: "How many units in total (any rarity) are at 100% Hidden Potential (rainbow star)?",
     meaning: "Same as the last question, but count every rarity, not just LR.",
     options: [
@@ -118,6 +124,7 @@ window.QUESTIONS = [
 
   {
     id: "A7", part: "account", feeds: "A", area: "depth", weight: 1.25,
+    short: "Strong mono-type teams",
     text: "For how many of the 5 types can you build a full 6-unit same-type team you'd trust in a hard event?",
     meaning: "The 5 types are AGL, TEQ, INT, STR and PHY.",
     options: [
@@ -135,6 +142,7 @@ window.QUESTIONS = [
 
   {
     id: "A8", part: "account", feeds: "A", area: "depth", weight: 1.0,
+    short: "Category teams",
     text: "How many different Category teams can you build where all 6 units fit the leader's Category?",
     meaning: "A Category is a group name like a saga or team. Every unit should get the full Leader Skill boost.",
     options: [
@@ -155,6 +163,7 @@ window.QUESTIONS = [
 
   {
     id: "A10", part: "account", feeds: "A", area: "links", weight: 0.75,
+    short: "Max-Link units",
     text: "How many units have ALL their Link Skills at max level (Lv 10)?",
     meaning: "Link Skills level from 1 to 10 by playing or using Link Skill Orbs.",
     options: [
@@ -175,6 +184,7 @@ window.QUESTIONS = [
 
   {
     id: "A12", part: "account", feeds: "A", area: "resources", weight: 0.5,
+    short: "Support Memories",
     text: "How many completed Support Memories do you own?",
     meaning: "Items you equip before a battle for a team-wide boost.",
     options: [
@@ -194,6 +204,7 @@ window.QUESTIONS = [
 
   {
     id: "A15", part: "account", feeds: "A", area: "events", weight: 1.0,
+    short: "EZA battles",
     text: "What best describes how you do in Extreme Z-Battles?",
     meaning: "The events that give medals to Extreme Z-Awaken units.",
     options: [
@@ -210,6 +221,7 @@ window.QUESTIONS = [
 
   {
     id: "A16", part: "account", feeds: "A", area: "endgame", weight: 1.25,
+    short: "Red Zone/SMB clears",
     text: "How many Ultimate Red Zone and Supreme Magnificent Battle stages can you clear?",
     meaning: "Count both together. They're the top boss-rush events (villains and heroes), with similar difficulty.",
     options: [
@@ -226,6 +238,7 @@ window.QUESTIONS = [
 
   {
     id: "A17", part: "account", feeds: "A+S", area: "events", weight: 1.0,
+    short: "Newest event top stage",
     text: "When you try the hardest stage of a new Dokkan Event, what usually happens?",
     meaning: "Think about the last 2–3 new events you played.",
     options: [
@@ -239,6 +252,7 @@ window.QUESTIONS = [
 
   {
     id: "A18", part: "account", feeds: "A", area: "potential", weight: 0.5,
+    short: "Units with Skill Orbs",
     text: "How many units have at least one Skill Orb equipped?",
     meaning: "Skill Orbs are small gems in the slots on a unit's Hidden Potential screen.",
     options: [
@@ -262,6 +276,7 @@ window.QUESTIONS = [
 
   {
     id: "S1", part: "skill", tier: "basic", area: "types", weight: 1,
+    short: "Type advantage",
     text: "Your STR unit attacks a PHY enemy. What happens?",
     options: [
       { label: "STR has the advantage: you deal more damage and take less", score: 1 },
@@ -276,6 +291,7 @@ window.QUESTIONS = [
 
   {
     id: "S2", part: "skill", tier: "basic", area: "types", weight: 1,
+    short: "Orb matching",
     text: "Your TEQ unit is attacking this turn. Which orbs should it collect to get the most Ki?",
     options: [
       { label: "Green (TEQ) orbs", score: 1 },
@@ -290,6 +306,7 @@ window.QUESTIONS = [
 
   {
     id: "S3", part: "skill", tier: "basic", area: "teams", weight: 1,
+    short: "When Links activate",
     text: "When does a Link Skill activate?",
     options: [
       { label: "When two units that share that Link attack next to each other in the same turn", score: 1 },
@@ -304,6 +321,7 @@ window.QUESTIONS = [
 
   {
     id: "S4", part: "skill", tier: "basic", area: "teams", weight: 1,
+    short: "Category leader",
     text: "Your leader's skill boosts the '[Category X]' Category. Which unit should fill your last slot?",
     options: [
       { label: "A unit in Category X that shares Links with your team", score: 1 },
@@ -318,6 +336,7 @@ window.QUESTIONS = [
 
   {
     id: "S5", part: "skill", tier: "basic", area: "battle", weight: 1,
+    short: "Battle basics",
     text: "Which statement about a normal battle is true?",
     options: [
       { label: "You bring 6 units plus 1 friend, and 3 of them come out each turn", score: 1 },
@@ -332,6 +351,7 @@ window.QUESTIONS = [
 
   {
     id: "S6", part: "skill", tier: "basic", area: "potential", weight: 1,
+    short: "Opening HiPo routes",
     text: "What do you need to open the locked routes on a unit's Hidden Potential board?",
     options: [
       { label: "An identical copy of that exact unit (a 'dupe')", score: 1 },
@@ -346,6 +366,7 @@ window.QUESTIONS = [
 
   {
     id: "S7", part: "skill", tier: "advanced", area: "types", weight: 1.5,
+    short: "Defensive typing",
     text: "The boss is TEQ. Which type of unit takes the least damage from it?",
     options: [
       { label: "INT", score: 1 },
@@ -360,6 +381,7 @@ window.QUESTIONS = [
 
   {
     id: "S8", part: "skill", tier: "advanced", area: "battle", weight: 1.5,
+    short: "Active Skill timing",
     text: "A unit's once-per-battle Active Skill is ready on turn 3. The final boss has a huge HP bar. When should you usually use it?",
     options: [
       { label: "Save it for the final or hardest phase, unless you need it to survive earlier", score: 1 },
@@ -374,6 +396,7 @@ window.QUESTIONS = [
 
   {
     id: "S9", part: "skill", tier: "advanced", area: "potential", weight: 1.5,
+    short: "Best HiPo route",
     text: "Your unit's Super Attack is maxed and you have enough orbs, but only enough dupes for ONE Hidden Potential route. Which route usually gives the biggest stat gain?",
     options: [
       { label: "Bottom-right", score: 1 },
@@ -388,6 +411,7 @@ window.QUESTIONS = [
 
   {
     id: "S10", part: "skill", tier: "advanced", area: "dupes", weight: 1.5,
+    short: "Using a dupe",
     text: "You pull a second copy of an LR whose Super Attack is already maxed. What's the best use of the copy?",
     options: [
       { label: "Use it to open a Hidden Potential route on the first copy", score: 1 },
@@ -402,6 +426,7 @@ window.QUESTIONS = [
 
   {
     id: "S11", part: "skill", tier: "advanced", area: "teams", weight: 1.5,
+    short: "Picking a leader",
     text: "You have 6 strong units of mixed types that all share Category Y. Leader 1: 'Category Y Ki +3, stats +170%'. Leader 2: 'AGL Type Ki +3, stats +120%'. Which do you pick?",
     options: [
       { label: "Leader 1, with a matching Category Y friend", score: 1 },
@@ -416,6 +441,7 @@ window.QUESTIONS = [
 
   {
     id: "S12", part: "skill", tier: "advanced", area: "battle", weight: 1.5,
+    short: "Turn order & floating",
     text: "This turn your 3 units are A, B and C. A and C share several strong Links; B shares none. You want C to be the unit that floats next. What order do you put them in?",
     options: [
       { label: "B, A, C", score: 1 },

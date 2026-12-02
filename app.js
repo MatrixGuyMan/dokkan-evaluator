@@ -495,25 +495,38 @@
     }, "image/png");
   }
 
-  /* Full version: the results plus every question and answer. */
+  /* Full version: the results plus every answer, kept under Discord's
+     2,000-character limit (non-Nitro). Uses each question's short label. */
+  var SHARE_LIMIT = 1990;
+
   function fullText(R) {
-    var lines = [resultText(R), "", "--- Part 1 · Account ---"];
-    Q.forEach(function (q, i) {
-      if (q.part === "skill" && Q[i - 1] && Q[i - 1].part !== "skill") lines.push("", "--- Part 2 · Know-How ---");
-      var a = S.answers[q.id];
-      var ans = !a ? "Skipped"
-        : a.state === "cantfind" ? "Couldn't find it"
-        : a.state === "dontknow" ? "Didn't know"
-        : q.options[a.opt].label;
-      var mark = "";
-      if (q.part === "skill" && a && a.state === "answered") {
-        var sc = q.options[a.opt].score;
-        mark = sc === 1 ? " ✓" : sc > 0 ? " (half credit)" : " ✗";
-      }
-      lines.push("Q" + (i + 1) + ". " + q.text);
-      lines.push("   → " + ans + mark);
-    });
-    return lines.join("\n");
+    function build(detail) {
+      var lines = [resultText(R), "", "ACCOUNT"];
+      Q.forEach(function (q, i) {
+        if (q.part === "skill" && Q[i - 1] && Q[i - 1].part !== "skill") lines.push("", "KNOW-HOW (✓ right · ✗ wrong · ½ half · ? didn't know · – skipped)");
+        var a = S.answers[q.id], label = "Q" + (i + 1) + " " + (q.short || q.text);
+        if (q.part === "account") {
+          var ans = !a ? "skipped" : a.state === "cantfind" ? "couldn't find" : a.state === "dontknow" ? "didn't know" : q.options[a.opt].label;
+          lines.push(label + ": " + ans);
+        } else {
+          var mark = "–", pick = "";
+          if (a && a.state === "answered") {
+            var sc = q.options[a.opt].score;
+            mark = sc === 1 ? "✓" : sc > 0 ? "½" : "✗";
+            if (sc < 1 && detail) {
+              var t = q.options[a.opt].label;
+              pick = " (" + (t.length > 34 ? t.slice(0, 33) + "…" : t) + ")";
+            }
+          } else if (a) mark = "?";
+          lines.push(label + " " + mark + pick);
+        }
+      });
+      return lines.join("\n");
+    }
+    var out = build(true);
+    if (out.length > SHARE_LIMIT) out = build(false);         // drop wrong-answer picks
+    if (out.length > SHARE_LIMIT) out = out.slice(0, SHARE_LIMIT - 1) + "…"; // last-resort safety
+    return out;
   }
 
   function copy(text, msg) {
