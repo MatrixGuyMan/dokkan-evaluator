@@ -10,18 +10,19 @@
    Account questions:  each option has a "vote" from 1 to 9
                        (1 = Fresh Start ... 9 = Complete).
    "short" is the label used when results are copied to share.
-   Skill questions:    each option has a "score": 1 = right,
+   Skill questions:    "tier" is basic, core, advanced or expert.
+                       Each option has a "score": 1 = right,
                        0.5 = half credit, 0 = wrong.
    ===================================================================== */
 
-window.EVAL_VERSION = "1.4.0";
+window.EVAL_VERSION = "2.0.0";
 
 window.QUESTIONS = [
 
   /* ------------------------- PART 1: ACCOUNT ------------------------- */
 
   {
-    id: "A1", part: "account", feeds: "A+S", area: "experience", weight: 0.5,
+    id: "A1", part: "account", feeds: "A", area: "experience", weight: 0.5,
     short: "Play time",
     text: "Roughly how long have you been playing Dokkan Battle?",
     meaning: "If you took breaks, only count the time you actually played.",
@@ -237,7 +238,7 @@ window.QUESTIONS = [
   },
 
   {
-    id: "A17", part: "account", feeds: "A+S", area: "events", weight: 1.0,
+    id: "A17", part: "account", feeds: "A", area: "events", weight: 1.0,
     short: "Newest event top stage",
     text: "When you try the hardest stage of a new Dokkan Event, what usually happens?",
     meaning: "Think about the last 2–3 new events you played.",
@@ -271,9 +272,11 @@ window.QUESTIONS = [
   },
 
   /* -------------------------- PART 2: SKILL -------------------------- */
-  /* Answer order is shuffled for each player, so the right answer
-     doesn't always sit in the same spot.                                */
+  /* Four tiers: basic, core, advanced, expert. Higher skill levels need
+     the higher tiers (see scoring.js). Answer order is shuffled for each
+     player, so the right answer doesn't always sit in the same spot.   */
 
+  /* ---- Basics ---- */
   {
     id: "S1", part: "skill", tier: "basic", area: "types", weight: 1,
     short: "Type advantage",
@@ -320,36 +323,6 @@ window.QUESTIONS = [
   },
 
   {
-    id: "S4", part: "skill", tier: "basic", area: "teams", weight: 1,
-    short: "Category leader",
-    text: "Your leader's skill boosts the '[Category X]' Category. Which unit should fill your last slot?",
-    options: [
-      { label: "A unit in Category X that shares Links with your team", score: 1 },
-      { label: "Your highest-stat unit, even if it's not in Category X", score: 0 },
-      { label: "Any unit of the leader's type", score: 0 },
-      { label: "It doesn't matter, the boost applies to everyone", score: 0 }
-    ],
-    explain: "Only Category X units get the leader's boost. A strong outsider loses the boost entirely — twice, if your friend leader is the same.",
-    glance: "The Leader Skill is the boost your leader and your friend's leader give the team.",
-    fallback: "Categories are the group names shown on each card's details page."
-  },
-
-  {
-    id: "S5", part: "skill", tier: "basic", area: "battle", weight: 1,
-    short: "Battle basics",
-    text: "Which statement about a normal battle is true?",
-    options: [
-      { label: "You bring 6 units plus 1 friend, and 3 of them come out each turn", score: 1 },
-      { label: "All 7 units attack every turn", score: 0 },
-      { label: "Only the leader attacks", score: 0 },
-      { label: "You bring 3 units total", score: 0 }
-    ],
-    explain: "Teams are 6 units plus a friend, and 3 appear each turn. You can reorder those 3 before they attack.",
-    glance: "The 'friend' is the leader you borrow at the start of a stage.",
-    fallback: "Watch the 3 portraits at the top of the battle screen each turn."
-  },
-
-  {
     id: "S6", part: "skill", tier: "basic", area: "potential", weight: 1,
     short: "Opening HiPo routes",
     text: "What do you need to open the locked routes on a unit's Hidden Potential board?",
@@ -364,8 +337,9 @@ window.QUESTIONS = [
     fallback: "Locked routes look like padlocked paths on that board."
   },
 
+  /* ---- Core ---- */
   {
-    id: "S7", part: "skill", tier: "advanced", area: "types", weight: 1.5,
+    id: "S7", part: "skill", tier: "core", area: "types", weight: 1.5,
     short: "Defensive typing",
     text: "The boss is TEQ. Which type of unit takes the least damage from it?",
     options: [
@@ -375,57 +349,12 @@ window.QUESTIONS = [
       { label: "TEQ", score: 0 }
     ],
     explain: "INT beats TEQ, so INT units take less damage from it. AGL is the worst pick, because TEQ beats AGL.",
-    glance: "Use the same type wheel: AGL → STR → PHY → INT → TEQ → AGL.",
+    glance: "Use the type wheel: AGL → STR → PHY → INT → TEQ → AGL.",
     fallback: "Find the type that beats TEQ on the wheel."
   },
 
   {
-    id: "S8", part: "skill", tier: "advanced", area: "battle", weight: 1.5,
-    short: "Active Skill timing",
-    text: "A unit's once-per-battle Active Skill is ready on turn 3. The final boss has a huge HP bar. When should you usually use it?",
-    options: [
-      { label: "Save it for the final or hardest phase, unless you need it to survive earlier", score: 1 },
-      { label: "Immediately, every time it lights up", score: 0 },
-      { label: "Never, Active Skills are just for show", score: 0 },
-      { label: "Only on the first enemy", score: 0 }
-    ],
-    explain: "Most Active Skills work once per battle. Using one on an easy early phase leaves you without it when it matters.",
-    glance: "An Active Skill is the button that appears on some units when its condition is met.",
-    fallback: "It usually shows as a glowing icon on the unit during battle."
-  },
-
-  {
-    id: "S9", part: "skill", tier: "advanced", area: "potential", weight: 1.5,
-    short: "Best HiPo route",
-    text: "Your unit's Super Attack is maxed and you have enough orbs, but only enough dupes for ONE Hidden Potential route. Which route usually gives the biggest stat gain?",
-    options: [
-      { label: "Bottom-right", score: 1 },
-      { label: "Top-left", score: 0.5 },
-      { label: "Top-right", score: 0 },
-      { label: "Bottom-left", score: 0 }
-    ],
-    explain: "Bottom-right usually gives the biggest ATK and DEF gain once Super Attack is maxed. Top-left gets half credit: it's the efficient pick before Super Attack is maxed.",
-    glance: "The Hidden Potential board has 4 routes going out to the corners.",
-    fallback: "Open any unit's Hidden Potential screen and look at the 4 corners."
-  },
-
-  {
-    id: "S10", part: "skill", tier: "advanced", area: "dupes", weight: 1.5,
-    short: "Using a dupe",
-    text: "You pull a second copy of an LR whose Super Attack is already maxed. What's the best use of the copy?",
-    options: [
-      { label: "Use it to open a Hidden Potential route on the first copy", score: 1 },
-      { label: "Feed it for more Super Attack levels", score: 0 },
-      { label: "Sell it for Zeni", score: 0 },
-      { label: "Keep it unbuilt forever", score: 0 }
-    ],
-    explain: "Super Attack is already capped, so feeding does nothing. Opening a route makes the unit permanently stronger.",
-    glance: "'Dupe' means a duplicate copy of the same unit.",
-    fallback: "Think about what dupes unlock on the Hidden Potential board."
-  },
-
-  {
-    id: "S11", part: "skill", tier: "advanced", area: "teams", weight: 1.5,
+    id: "S11", part: "skill", tier: "core", area: "teams", weight: 1.5,
     short: "Picking a leader",
     text: "You have 6 strong units of mixed types that all share Category Y. Leader 1: 'Category Y Ki +3, stats +170%'. Leader 2: 'AGL Type Ki +3, stats +120%'. Which do you pick?",
     options: [
@@ -440,7 +369,38 @@ window.QUESTIONS = [
   },
 
   {
-    id: "S12", part: "skill", tier: "advanced", area: "battle", weight: 1.5,
+    id: "S9", part: "skill", tier: "core", area: "potential", weight: 1.5,
+    short: "Best HiPo route",
+    text: "Your unit's Super Attack is maxed and you have enough orbs, but only enough dupes for ONE Hidden Potential route. Which route usually gives the biggest stat gain?",
+    options: [
+      { label: "Bottom-right", score: 1 },
+      { label: "Top-left", score: 0.5 },
+      { label: "Top-right", score: 0 },
+      { label: "Bottom-left", score: 0 }
+    ],
+    explain: "Bottom-right usually gives the biggest ATK and DEF gain once Super Attack is maxed. Top-left gets half credit: it's the efficient pick before Super Attack is maxed.",
+    glance: "The Hidden Potential board has 4 routes going out to the corners.",
+    fallback: "Open any unit's Hidden Potential screen and look at the 4 corners."
+  },
+
+  {
+    id: "S14", part: "skill", tier: "core", area: "ki", weight: 1.5,
+    short: "LR Ki thresholds",
+    text: "Your LR has 17 Ki this turn. What does it launch?",
+    options: [
+      { label: "Its normal Super Attack", score: 1 },
+      { label: "Its Ultra Super Attack", score: 0 },
+      { label: "A normal attack", score: 0 },
+      { label: "Nothing until it reaches 24 Ki", score: 0 }
+    ],
+    explain: "LRs launch their Super Attack at 12 Ki and their Ultra Super Attack at 18 Ki. 17 is one short of the Ultra.",
+    glance: "Ki is the number that fills as you collect orbs.",
+    fallback: "LR units have two Super Attacks: one at 12 Ki and a stronger one at 18 Ki."
+  },
+
+  /* ---- Advanced ---- */
+  {
+    id: "S12", part: "skill", tier: "advanced", area: "battle", weight: 2,
     short: "Turn order & floating",
     text: "This turn your 3 units are A, B and C. A and C share several strong Links; B shares none. You want C to be the unit that floats next. What order do you put them in?",
     options: [
@@ -452,5 +412,156 @@ window.QUESTIONS = [
     explain: "Links only work between units that are touching: slot 1 links with 2, and 2 links with 3. Slot 1 and 3 never link. The unit in slot 3 is the one that floats. B, A, C keeps A and C touching and puts C in slot 3. A, B, C floats C, but B sits between A and C, so no Links activate. A, C, B gets half credit: the Links work, but B floats instead of C.",
     glance: "You can drag the 3 units to change their attack order each turn. The unit in the 3rd slot is the one that floats.",
     fallback: "The left unit links with the middle, the middle links with both, and the right unit links with the middle."
+  },
+
+  {
+    id: "S13", part: "skill", tier: "advanced", area: "battle", weight: 2,
+    short: "Support attack order",
+    text: "Unit S has 'Super Attack: raises allies' ATK for the turn.' The other two units this turn are big hitters. Where should S attack?",
+    options: [
+      { label: "First", score: 1 },
+      { label: "Middle", score: 0 },
+      { label: "Last", score: 0 },
+      { label: "It doesn't matter", score: 0 }
+    ],
+    explain: "The buff only helps allies who attack after S, so S goes first.",
+    glance: "Units attack left to right in the order you set.",
+    fallback: "A support's buff can't help someone who has already attacked."
+  },
+
+  {
+    id: "S16", part: "skill", tier: "advanced", area: "defense", weight: 2,
+    short: "Sealed vs stunned",
+    text: "Your best unit gets sealed. What does that mean this turn?",
+    options: [
+      { label: "It can still attack, but can't launch its Super Attack", score: 1 },
+      { label: "It can't attack at all", score: 0 },
+      { label: "It can't collect orbs", score: 0 },
+      { label: "Its Links turn off", score: 0 }
+    ],
+    explain: "Seal stops Super Attacks; the unit still does a normal attack. Stun is the one that stops attacking completely.",
+    glance: "Seal and stun are status effects some enemies put on your units.",
+    fallback: "They show as small icons on the unit's portrait during battle."
+  },
+
+  {
+    id: "S19", part: "skill", tier: "advanced", area: "battle", weight: 2,
+    short: "Damage Active timing",
+    text: "Your Active Skill is a big damage attack. Phase 2 isn't the final phase. When should you use it?",
+    options: [
+      { label: "Only if it would finish off that phase", score: 1 },
+      { label: "Whenever it's ready", score: 0 },
+      { label: "Never before the final phase", score: 0 },
+      { label: "On turn 1", score: 0 }
+    ],
+    explain: "A damage-only Active is wasted on a phase you'd clear anyway. Save it for the final phase, unless it finishes the current one.",
+    glance: "An Active Skill is the button that appears on some units when its condition is met.",
+    fallback: "Read what the Active does first: pure damage and defensive Actives are used differently."
+  },
+
+  {
+    id: "S23", part: "skill", tier: "advanced", area: "battle", weight: 2,
+    short: "Placing a pure support",
+    text: "Your support unit only buffs allies. It has no tanking or defense of its own. Your two strongest units hold the rotation. Where does the support usually go?",
+    options: [
+      { label: "Floated", score: 1 },
+      { label: "Slot 1, every turn", score: 0 },
+      { label: "In the rotation with your best hitter", score: 0 },
+      { label: "It doesn't matter", score: 0 }
+    ],
+    explain: "A pure support is usually floated so your best units keep the rotation. Some meta units are both a support and a slot-1 tank, so it depends on the unit — this question is about a support with no defense of its own.",
+    glance: "Floating units move in and out; rotation units show up every other turn.",
+    fallback: "Think about which units you want appearing most often."
+  },
+
+  /* ---- Expert ---- */
+  {
+    id: "S15", part: "skill", tier: "expert", area: "ki", weight: 2.5,
+    short: "Chasing 24 Ki",
+    text: "Your LR is already at 18 Ki and more same-type orbs are available. Is it worth collecting up to 24?",
+    options: [
+      { label: "Yes, LR damage keeps scaling up to 24 Ki", score: 1 },
+      { label: "No, damage caps at 18 Ki", score: 0 },
+      { label: "Only if it's the leader", score: 0 },
+      { label: "Only with rainbow orbs", score: 0 }
+    ],
+    explain: "An LR's Ultra Super fires at 18 Ki, but its damage keeps growing with every Ki up to 24.",
+    glance: "LRs can hold up to 24 Ki.",
+    fallback: "Think about whether extra Ki past the Ultra threshold still adds damage."
+  },
+
+  {
+    id: "S17", part: "skill", tier: "expert", area: "defense", weight: 2.5,
+    short: "Dodge vs unavoidable",
+    text: "The boss's Super Attack is unavoidable. Your plan is a high-dodge tank. Best adjustment?",
+    options: [
+      { label: "Rely on damage reduction, DEF or guard instead — dodge can't trigger on that attack", score: 1 },
+      { label: "Stack even more dodge", score: 0 },
+      { label: "Use the tank anyway, dodge still works on Supers", score: 0 },
+      { label: "Use an item to skip the boss's turn", score: 0 }
+    ],
+    explain: "Unavoidable attacks can't be dodged, so a dodge tank gets hit in full. Damage reduction, DEF and guard still work.",
+    glance: "'Unavoidable' appears in the enemy's attack details.",
+    fallback: "Dodge only works if the attack can be dodged."
+  },
+
+  {
+    id: "S18", part: "skill", tier: "expert", area: "defense", weight: 2.5,
+    short: "Guard at a disadvantage",
+    text: "Your unit is at type disadvantage, but it guards. What does guard do?",
+    options: [
+      { label: "Removes the type-disadvantage penalty and reduces damage taken", score: 1 },
+      { label: "Fully blocks the attack", score: 0 },
+      { label: "Only works against normal attacks", score: 0 },
+      { label: "Reflects the damage back", score: 0 }
+    ],
+    explain: "Guard cancels the extra damage from type disadvantage and cuts the damage taken, which is why it matters for off-type tanks.",
+    glance: "Guard is a defensive effect on some units' passives.",
+    fallback: "Look for 'guards all attacks' in a unit's passive skill."
+  },
+
+  {
+    id: "S20", part: "skill", tier: "expert", area: "defense", weight: 2.5,
+    short: "Defensive Active timing",
+    text: "Your Active Skill gives your team damage reduction for a turn. The phase 2 boss is about to Super. Use it?",
+    options: [
+      { label: "Yes, use it when it protects you from a big hit", score: 1 },
+      { label: "No, always save Actives for the last phase", score: 0 },
+      { label: "Only if a unit is already dead", score: 0 },
+      { label: "Only on the final turn", score: 0 }
+    ],
+    explain: "A defensive Active is worth the most when it stops a hit that could cost you a unit or the run, whichever phase that is.",
+    glance: "Read what the Active does before deciding when to use it.",
+    fallback: "Defensive Actives protect; damage Actives finish phases."
+  },
+
+  {
+    id: "S21", part: "skill", tier: "expert", area: "defense", weight: 2.5,
+    short: "Damage reduction vs DEF",
+    text: "Against a boss whose Super Attack hits extremely hard, which usually protects better?",
+    options: [
+      { label: "High damage reduction %", score: 1 },
+      { label: "High flat DEF", score: 0 },
+      { label: "They're always equal", score: 0 },
+      { label: "Neither matters", score: 0 }
+    ],
+    explain: "DEF takes a flat amount off each hit, while damage reduction cuts a share of it, so it holds up better as hits get bigger.",
+    glance: "Damage reduction shows as 'reduces damage received by X%'.",
+    fallback: "Think about which one still helps when the hit is enormous."
+  },
+
+  {
+    id: "S22", part: "skill", tier: "expert", area: "ki", weight: 2.5,
+    short: "Critical hits",
+    text: "Your unit is at type disadvantage but has a high crit chance. What does a crit do?",
+    options: [
+      { label: "Hits much harder and ignores the type disadvantage", score: 1 },
+      { label: "Just slightly more damage", score: 0 },
+      { label: "Guarantees a Super Attack", score: 0 },
+      { label: "Nothing against bosses", score: 0 }
+    ],
+    explain: "A critical hit does much more damage and ignores type disadvantage, which is why crit units can hit off-type bosses.",
+    glance: "Crit chance comes from passives and Hidden Potential.",
+    fallback: "A crit shows as a special hit effect when it lands."
   }
 ];

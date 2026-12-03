@@ -8,13 +8,20 @@ window.Scoring = (function () {
 
   /* 9 levels. Account index (0–8) needed for levels 2..9 */
   var ACCOUNT_CUTS = [0.75, 1.75, 2.75, 3.75, 4.75, 5.75, 6.75, 7.5];
-  /* Skill percent needed for levels 2..9 */
-  var SKILL_CUTS = [25, 40, 52, 62, 71, 80, 88, 95];
+  /* Skill ladder (share of each tier right). Each level also needs the one before it.
+       2 Early Game:  Basics  >= 50%
+       3 Mid-Game:    Basics  >= 75% and Core >= 50%
+       4 Established: Core    >= 75%
+       5 Advanced:    Advanced >= 40%
+       6 Veteran:     Advanced >= 80%
+       7 Elite:       Expert  >= 50%
+       8 Master:      Expert  >= 80%
+       9 Complete:    every question right                         */
+  var SKILL_LADDER = [0.5, 0.5, 0.75, 0.4, 0.8, 0.5, 0.8];
   var TOP = 9;
 
   var MIN_TOTAL_SHARE = 2 / 3;      // share of all questions responded to
   var MIN_ACCOUNT_COVERAGE = 0.6; // share of account weight answered
-  var MIN_SKILL_RESPONSES = 8;    // of 12
 
   function levelFrom(x, cuts) {
     var lvl = 1;
@@ -78,47 +85,43 @@ window.Scoring = (function () {
       A.spread = sd > 2.0 ? 1 : 0;
     }
 
-    /* ---------------- Skill ---------------- */
-    var earned = 0, pen = 0, denom = 0, skResp = 0, skCovCount = 0, allAdv = true;
-    var missed = [], basicWrong = 0;
+    /* ---------------- Skill (tier-based) ----------------
+       Each tier's score = points earned / points possible in that tier.
+       "I don't know" and skipped questions earn 0. Levels climb the
+       ladder below: each step needs the one before it.             */
+    var tiers = { basic: { got: 0, max: 0, n: 0, right: 0 }, core: { got: 0, max: 0, n: 0, right: 0 },
+                  advanced: { got: 0, max: 0, n: 0, right: 0 }, expert: { got: 0, max: 0, n: 0, right: 0 } };
+    var earned = 0, possible = 0, skResp = 0, missed = [], basicWrong = 0;
     sk.forEach(function (q) {
-      var s = state(q.id), w = q.weight;
+      var s = state(q.id), t = tiers[q.tier];
+      t.max += 1; t.n++; possible += q.weight;
       if (s === "answered") {
         var sc = opt(q.id).score;
-        earned += sc * w; denom += w; skResp++; skCovCount++;
-        if (q.tier === "advanced" && sc < 1) allAdv = false;
-        if (sc < 1) { missed.push(q); if (q.tier === "basic") basicWrong++; }
-      } else if (s === "cantfind" || s === "dontknow") {
-        skResp++;
-        if (q.tier === "basic") { denom += w; pen += 0.25; skCovCount++; }
-        else { denom += w * 0.25; allAdv = false; }
-        missed.push(q);
-      } else if (q.tier === "advanced") {
-        allAdv = false;
+        t.got += sc; earned += sc * q.weight; skResp++;
+        if (sc === 1) t.right++;
+        else { missed.push(q); if (q.tier === "basic") basicWrong++; }
+      } else if (s !== "skipped") {
+        skResp++; missed.push(q);
+        if (q.tier === "basic") basicWrong++;
       }
     });
-    var K = { refused: false };
-    K.coverage = skCovCount / sk.length;
-    if (skResp < MIN_SKILL_RESPONSES || denom === 0) {
+    Object.keys(tiers).forEach(function (k) { var t = tiers[k]; t.score = t.max ? t.got / t.max : 0; });
+    var K = { refused: false, tiers: tiers };
+    K.coverage = skResp / sk.length;
+    K.percent = possible ? Math.round(earned / possible * 100) : 0;
+    if (skResp < Math.ceil(sk.length * MIN_TOTAL_SHARE)) {
       K.refused = true;
     } else {
-      var pct = Math.max(0, earned - pen) / denom * 100;
-      var a17 = vote("A17");
-      if (a17 !== null && a17 >= 5) pct += 3;
-      else if (a17 !== null && a17 <= 2) pct -= 3;
-      pct = clamp(pct, 0, 100);
-      K.percent = Math.round(pct);
-      var lvl = levelFrom(pct, SKILL_CUTS);
-      var a1 = vote("A1");
-      if (a1 !== null) {
-        SKILL_CUTS.forEach(function (c, i) {
-          if (Math.abs(pct - c) < 2) {
-            if (a1 >= 5 && pct < c) lvl = Math.max(lvl, i + 2);
-            if (a1 <= 2 && pct >= c) lvl = Math.min(lvl, i + 1);
-          }
-        });
-      }
-      if (lvl === TOP && !(pct >= 95 && allAdv)) lvl = TOP - 1;
+      var b = tiers.basic.score, c = tiers.core.score, ad = tiers.advanced.score, e = tiers.expert.score;
+      var lvl = 1;
+      if (b >= SKILL_LADDER[0]) lvl = 2;
+      if (lvl === 2 && b >= 0.75 && c >= SKILL_LADDER[1]) lvl = 3;
+      if (lvl === 3 && c >= SKILL_LADDER[2]) lvl = 4;
+      if (lvl === 4 && ad >= SKILL_LADDER[3]) lvl = 5;
+      if (lvl === 5 && ad >= SKILL_LADDER[4]) lvl = 6;
+      if (lvl === 6 && e >= SKILL_LADDER[5]) lvl = 7;
+      if (lvl === 7 && e >= SKILL_LADDER[6]) lvl = 8;
+      if (lvl === 8 && K.percent === 100) lvl = 9;
       K.level = lvl;
     }
 
@@ -150,12 +153,8 @@ window.Scoring = (function () {
       var kFlags = flags.indexOf("bigBoxBasics") >= 0 ? 1 : 0;
       K.confidence = Math.round(100 * K.coverage - 12 * kFlags);
       K.label = confLabel(K.confidence);
-      if (K.label !== "High") {
-        var kb = band(K.level, SKILL_CUTS, 100);
-        var kup = K.percent >= (kb[0] + kb[1]) / 2;
-        K.range = clamp(K.level + (kup ? 1 : -1), 1, TOP);
-        if (K.range === K.level) K.range = null;
-      }
+      /* Unanswered know-how questions count as 0, so the true level can only be higher. */
+      if (K.label !== "High" && K.level < TOP) K.range = K.level + 1;
     }
 
     /* ---------------- Areas ---------------- */

@@ -14,29 +14,29 @@ window.ADVICE = {
       skill: "You're still learning the basics: what the colors mean, how orbs give Ki, what Links do." },
     { name: "Early Game",
       account: "You have a usable team for one or two types, a few Dokkan Awakened units and your first Hidden Potential. Extreme Z-Battles and hard events still stop you.",
-      skill: "You know types and orbs and can follow a guide, but team building still feels like guesswork." },
+      skill: "You know most of the basics — types, orbs, Links — but core team building is still new." },
     { name: "Mid-Game",
       account: "You have solid teams for several types and a couple of LRs, mostly not fully built. You clear most events with the right friend leader.",
-      skill: "You build teams around a Leader Skill and Links and understand Hidden Potential, but sometimes waste resources or misplay a turn." },
+      skill: "You have the basics down and are partway into the core: leaders, Ki thresholds, Hidden Potential." },
     { name: "Established",
       account: "You have several well-built LRs and decent teams for most types. Extreme Z-Battles and most event top stages clear with some effort.",
-      skill: "You plan teams on purpose — Category leaders, Link partners, type matchups, Active Skill timing — and mostly make the right call." },
+      skill: "You know every core mechanic. Situational decisions are the next step." },
     { name: "Advanced",
       account: "You have a strong LR roster, a well-built team in every type, and several LRs rainbowed. You clear most Red Zone and Supreme Magnificent Battle stages.",
-      skill: "You understand the deeper systems — Hidden Potential routes, dupes, turn order, item timing — and rarely need a guide." },
+      skill: "You handle some advanced situations: turn order, supports, status effects, Active timing." },
     { name: "Veteran",
       account: "A deep, well-built box: two or more strong teams for most types and Categories, lots of rainbowed LRs, and only the toughest boss stages give you trouble.",
-      skill: "You plan around boss mechanics and pick items and Support Memories per stage without needing a guide." },
+      skill: "You handle nearly every advanced situation and make the right call on most turns." },
     { name: "Elite",
       account: "You own most LRs, many duped, with multiple optimized teams per type. Nearly every Red Zone and Supreme Magnificent Battle stage is reliable.",
-      skill: "You make near-perfect decisions on core mechanics and could teach others." },
+      skill: "Advanced play is second nature and you know some expert mechanics: dodge, guard, damage reduction, crits." },
     { name: "Master",
       account: "You're close to owning everything: well over 100 LRs, most of them rainbowed, and teams for almost any Category. Only the newest units are missing.",
-      skill: "You understand even the rare mechanic interactions and can build a counter for any stage." },
+      skill: "You know nearly every expert mechanic and when each one matters." },
     { name: "Complete",
       subtitle: "Datruth level",
       account: "You own nearly everything relevant, fully built, with many interchangeable teams. Unit choice is preference, not necessity.",
-      skill: "Every mechanic question right. You understand the game like a top content creator." }
+      skill: "Every question right, basics to expert. You understand the game like a top content creator." }
   ],
 
   /* Where to go next, by level (1–9). Not shown on the page right now
@@ -81,8 +81,9 @@ window.ADVICE = {
     types:     { name: "Types & orbs", text: "Remember the wheel, and that your own-color orbs give the most Ki." },
     teams:     { name: "Team building & Links", text: "Start from the Leader Skill, keep everyone inside its Category or type, then seat Link partners side by side." },
     potential: { name: "Hidden Potential", text: "Dupes open routes. Plan which route to open first." },
-    dupes:     { name: "Super Attack & dupes", text: "Once Super Attack is maxed, spend copies on Hidden Potential routes." },
-    battle:    { name: "Battle basics", text: "Each turn, seat Link partners side by side, pick who floats, and save Active Skills and items for the hardest phase." }
+    ki:        { name: "Ki & damage", text: "Learn the LR Ki thresholds (12 and 18) and that damage keeps scaling to 24. Crits ignore type disadvantage." },
+    battle:    { name: "Turn decisions", text: "Seat Link partners side by side, put supports first, pick who floats, and only fire a damage Active when it finishes a phase." },
+    defense:   { name: "Defense & status", text: "Know when dodge fails (unavoidable attacks), what guard and damage reduction do, and what seal and stun mean." }
   },
 
   /* The gap between the two results. */

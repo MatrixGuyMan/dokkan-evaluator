@@ -26,9 +26,7 @@
     try {
       var s = JSON.parse(localStorage.getItem(KEY));
       if (!s) return null;
-      /* Saves from before this check existed (v1.x) used the same questions. */
-      var legacyOk = !s.sig && typeof s.v === "string" && s.v.indexOf("1.") === 0;
-      if (s.sig === QSIG || legacyOk) { s.v = VERSION; s.sig = QSIG; return s; }
+      if (s.sig === QSIG) { s.v = VERSION; return s; }
       oldVersionNotice = true;
     } catch (e) {}
     return null;
@@ -91,7 +89,7 @@
       (hasProgress ? "" :
         '<section class="card start-go" id="startGo" hidden>' +
           "<h2>Ready?</h2>" +
-          '<p class="small">Part 1 asks about your account — keep the game open to check numbers. Part 2 is quick know-how questions, no menus needed. Not sure about something? Every question has help and an "I can\'t find it" option.</p>' +
+          '<p class="small">Part 1 asks about your account — keep the game open to check numbers. Part 2 is know-how questions that go from basics to expert situations, no menus needed. Not sure about something? Every question has help and an "I can\'t find it" option.</p>' +
           '<button class="btn primary" data-act="begin">Start</button>' +
         "</section>" +
         '<div id="startSentinel" aria-hidden="true"></div>')
@@ -124,7 +122,8 @@
   function renderQuestion() {
     var i = S.pos, q = Q[i], a = S.answers[q.id] || {};
     var isSkill = q.part === "skill";
-    var partLabel = isSkill ? "Part 2 · Your Know-How" : "Part 1 · Your Account";
+    var TIER = { basic: "Basics", core: "Core", advanced: "Advanced", expert: "Expert" };
+    var partLabel = isSkill ? "Part 2 · Know-How · " + TIER[q.tier] : "Part 1 · Your Account";
     var num = i + 1;
     var pct = Math.round((i / Q.length) * 100);
     var opts = orderFor(q).map(function (oi) {
@@ -135,7 +134,7 @@
     show(
       '<div class="progress" aria-hidden="true"><div style="width:' + pct + '%"></div></div>' +
       '<p class="eyebrow">' + partLabel + " · Question " + num + " of " + Q.length + "</p>" +
-      (firstSkill ? '<p class="note">Part 2: no menus needed — just pick the best answer.</p>' : "") +
+      (firstSkill ? '<p class="note">Part 2: no menus needed. Questions get harder as you go, from basics to expert. Pick the best answer.</p>' : "") +
       '<section class="card q">' +
         "<h2>" + esc(q.text) + "</h2>" +
         (q.meaning ? '<p class="meaning">' + esc(q.meaning) + "</p>" : "") +
@@ -192,7 +191,7 @@
       (rangeTxt ? '<p class="range">Could be: ' + esc(rangeTxt) + "</p>" : "") +
       '<p class="conf conf-' + r.label.toLowerCase() + '">' + r.label + " confidence · " + esc(ADV.confidence[r.label]) + "</p>" +
       "<p>" + esc(kind === "account" ? L.account : L.skill) + "</p>" +
-      (kind === "skill" ? '<p class="small">Score: ' + r.percent + "%</p>" : "") +
+      (kind === "skill" ? '<p class="small">' + esc(tierLine(r)) + "</p>" : "") +
       (r.gateNote ? '<p class="note">' + esc(ADV.gates[r.gateNote]) + "</p>" : "") +
     "</section>";
   }
@@ -245,6 +244,12 @@
     show(parts.join(""));
   }
 
+  /* "Basics 4/4 · Core 3/4 · Advanced 2/5 · Expert 1/6" */
+  function tierLine(K) {
+    var t = K.tiers, names = [["basic", "Basics"], ["core", "Core"], ["advanced", "Advanced"], ["expert", "Expert"]];
+    return names.map(function (n) { return n[1] + " " + t[n[0]].right + "/" + t[n[0]].n; }).join(" · ");
+  }
+
   /* ---------------- answer breakdown ----------------
      Shows every question, what the player picked, and how it fed the math.
      Mirrors the rules in scoring.js. */
@@ -278,8 +283,6 @@
             else if (d < -0.5) { effect.push("Pulled your account level down"); cls = "down"; }
             else effect.push("In line with your account level");
           }
-          if (q.id === "A1") effect.push("Also used as a tie-breaker if your skill score sits right on a level line");
-          if (q.id === "A17") effect.push(v >= 5 ? "Also added +3% to your skill score" : v <= 2 ? "Also took 3% off your skill score" : "No change to your skill score");
         } else {
           effect.push("Not counted — treated as unknown, so your confidence drops a little");
           cls = "skip";
@@ -296,16 +299,15 @@
           else { cls = "bad"; wrongN++; effect.push("Wrong · 0 of " + ptsOf(w)); }
         } else if (st === "dontknow" || st === "cantfind") {
           cls = "bad"; wrongN++;
-          effect.push(q.tier === "basic"
-            ? "Counted as a miss · 0 of " + ptsOf(w) + ", plus a small 0.25 penalty"
-            : "Counted at quarter weight (advanced question), so it barely affects your score");
+          effect.push("Counted as a miss · 0 of " + ptsOf(w));
         } else {
           cls = "skip";
-          effect.push("Not counted");
+          effect.push("Skipped · counted as 0");
         }
         if (cls !== "good") {
           extra = '<p class="fix"><b>Right answer:</b> ' + esc(correct.label) + "</p><p class=\"why\">" + esc(q.explain) + "</p>";
         }
+        effect.unshift({ basic: "Basics", core: "Core", advanced: "Advanced", expert: "Expert" }[q.tier] + " tier");
         skRows.push(row(i, q, picked, effect, cls, extra));
       }
     });
@@ -321,8 +323,7 @@
     var accHead = A.refused
       ? "Not enough answers to rate your account."
       : "Your answers averaged out to " + levelName(A.level) + ". Bigger weights count more.";
-    var skHead = "You got " + right + " of " + skTotal + " right" +
-      (R.skill.refused ? "." : ", for a score of " + R.skill.percent + "%.");
+    var skHead = "You got " + right + " of " + skTotal + " right. " + tierLine(R.skill) + ". Higher skill levels need the harder tiers.";
 
     return '<section class="card"><h3>Your answers</h3>' +
       '<p class="small">Every question, what you picked, and how it changed your result.</p>' +
@@ -361,7 +362,7 @@
       "",
       line("Account Level", R.account),
       line("Skill Level", R.skill),
-      "Know-how questions right: " + skillTally() + (R.skill.refused ? "" : " (" + R.skill.percent + "%)")
+      "Know-how: " + skillTally() + " right · " + tierLine(R.skill)
     ];
     if (R.strongAccount.length) out.push("Strongest account areas: " + R.strongAccount.map(areaName).join(", "));
     if (R.weakAccount.length) out.push("Weakest account areas: " + R.weakAccount.map(areaName).join(", "));
@@ -450,8 +451,11 @@
     /* details */
     var y = 1010, x = 70, maxW = CARD.w - 140;
     ctx.font = "700 34px " + FONT; ctx.fillStyle = CARD.text;
-    ctx.fillText("Know-how: " + skillTally() + " right" + (R.skill.refused ? "" : " (" + R.skill.percent + "%)"), x, y);
-    y += 56;
+    ctx.fillText("Know-how: " + skillTally() + " right", x, y);
+    y += 46;
+    ctx.font = "500 28px " + FONT; ctx.fillStyle = CARD.muted;
+    ctx.fillText(tierLine(R.skill), x, y);
+    y += 54;
     var areaName = function (k) { return ADV.accountAreas[k].name; };
     var rows = [];
     if (R.strongAccount.length) rows.push(["Strongest", R.strongAccount.map(areaName).join(", "), CARD.good]);
